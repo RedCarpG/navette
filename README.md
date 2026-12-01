@@ -6,6 +6,8 @@
 - [Cirra](https://github.com/RedCarpG/cirra-deskpet) 的「通勤」插件（cirra-plugins 的 `plugins/commute`）用它来提醒。
 - 现在支持法国 PACA 大区（尼斯、Cannes、Antibes、Sophia、摩纳哥一带）的网络，见 [networks/fr-paca.json](networks/fr-paca.json)；以后加巴黎（IDFM PRIM）和别的城市。
 
+> 介绍和能点的通勤卡演示：**https://redcarpg.github.io/navette/**
+
 > 状态：0.3.0（2026-12-01）：命令行 `plan`、`status`、`trip`（临时找路线）、`stops`、`feeds`；异常公告、罢工和施工预告、时刻表过期提醒。更新记录见 [CHANGELOG.md](CHANGELOG.md)，设计见 [docs/design.md](docs/design.md)。
 
 ## 用法

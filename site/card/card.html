@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>通勤卡</title>
+    <!-- 演示版：Cirra 的 window.js 换成 demo-window.js，数据是编的（demo-data.js）。页面和 cirra-plugins 的 plugins/commute/web/card.* 一样，改了那边同步这里。 -->
+    <script src="demo-data.js"></script>
+    <script src="demo-window.js"></script>
+    <link rel="stylesheet" href="card.css" />
+  </head>
+  <body>
+    <div class="card" id="card">
+      <header>
+        <div class="who">
+          <button id="name" class="pick" aria-haspopup="true" aria-expanded="false" disabled>通勤卡</button>
+          <span class="mu sm" id="day"></span>
+        </div>
+        <div class="tools">
+          <button id="refresh" title="现在刷新" aria-label="现在刷新">↻</button>
+          <button id="close" title="关掉" aria-label="关掉">×</button>
+        </div>
+      </header>
+      <div class="menu" id="routes" role="menu" aria-label="换路线" hidden></div>
+      <div class="big" id="big"><span id="count">—</span><span class="mu sm" id="countnote"></span></div>
+      <div class="tabs sm" id="tabs" role="tablist" aria-label="走法" hidden></div>
+      <ol class="steps" id="steps"></ol>
+      <section id="alertsBox" hidden>
+        <h4>注意</h4>
+        <ul class="alerts" id="alerts"></ul>
+      </section>
+      <section id="upcomingBox" hidden>
+        <h4>之后几天</h4>
+        <ul class="upcoming" id="upcoming"></ul>
+      </section>
+      <div class="mu sm" id="notes"></div>
+      <footer>
+        <span class="mu sm" id="source"></span>
+        <span class="mu sm" id="at"></span>
+      </footer>
+    </div>
+    <script src="card.js"></script>
+  </body>
+</html>

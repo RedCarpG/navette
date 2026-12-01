@@ -10,3 +10,4 @@
 - commit 信息用英文；文档、和用户说话用中文。
 - 核心里实时数据那部分（读 GTFS-RT、算换乘、判断要不要说）不用 node 专有的东西，只用 `fetch` 和纯 JS，以后要能在 Cloudflare Worker 里跑；下载、解压大 GTFS 的部分可以用 node。
 - 网络清单 `networks/*.json`：地址是提示，运行时以 transport.data.gouv.fr 的 API 为准；新加的网络写上核实日期。
+- `site/` 是 GitHub Pages（介绍页 + 通勤卡演示，`.github/workflows/pages.yml` 发布）。`site/card/card.*` 是从 cirra-plugins 的 `plugins/commute/web/card.*` 复制来的，那边改了这里同步；演示数据（`demo-data.js`）全是编的，不放真实路线。

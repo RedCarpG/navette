@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Navette · 查通勤</title>
+    <meta name="description" content="Navette：按你常走的路线，用公共交通开放数据查时刻表、实时晚点、罢工和施工，提醒你几点出门。" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand"><span class="logo" aria-hidden="true">🚆</span> Navette</div>
+        <nav><a href="#card">通勤卡</a><a href="#remind">提醒</a><a href="#trip">找路线</a><a href="#use">怎么用</a><a href="https://github.com/RedCarpG/navette">GitHub</a></nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <h1>每天的通勤，<br />出门前就知道车准不准。</h1>
+        <p class="lead">
+          Navette 按你常走的路线查公共交通的<strong>时刻表、实时晚点、取消、罢工和施工</strong>，算出几点出门、换乘来不来得及；临时要去哪儿，也能帮你找路线。
+          数据全部来自公开的交通开放数据（GTFS、GTFS-RT），不抓 App、不登录账号。
+        </p>
+        <p class="sub">命令行就能用；接进桌宠 <a href="https://github.com/RedCarpG/cirra-deskpet">Cirra</a> 以后，她会在前一晚、出门前、路上提醒你，桌面上还有一张通勤卡。</p>
+      </section>
+
+      <section id="card" class="wrap demo">
+        <div class="demo-text">
+          <h2>通勤卡</h2>
+          <p>桌面上一张小卡片：每一段坐什么车（电车、火车、公交、走路，各有颜色）、实时晚了几分钟、换乘几分钟，最上面是「还有几分钟出发」。常坐的几班能点着换，点路线名能换成明天的、或者临时行程。</p>
+          <p class="note">下面是能点的演示，路线和车次都是编的，时间跟着现在走。</p>
+          <div class="chips" role="group" aria-label="演示情况">
+            <button data-s="ontime" aria-pressed="true">都准点</button>
+            <button data-s="late">火车晚点</button>
+            <button data-s="cancelled">车取消了</button>
+            <button data-s="tomorrow">明天（时刻表）</button>
+            <button data-s="trip">临时行程</button>
+          </div>
+          <label class="toggle"><input type="checkbox" id="dark" /> 深色主题</label>
+        </div>
+        <div class="demo-frame">
+          <iframe id="cardframe" src="card/card.html?s=ontime" title="通勤卡演示" scrolling="no"></iframe>
+        </div>
+      </section>
+
+      <section id="remind" class="wrap">
+        <h2>该说的时候才说</h2>
+        <div class="bubbles">
+          <figure class="bubble">
+            <figcaption>前一晚 19:30</figcaption>
+            <p>明天去公司：08:12 的 C3 火车 取消了。之后：12 月 5–6 日 Cannes–Grasse 施工停运。</p>
+            <small>都正常就不说。</small>
+          </figure>
+          <figure class="bubble">
+            <figcaption>出门前 20 分钟</figcaption>
+            <p>去公司：08:00 坐 L1 电车 → 08:12 C3 火车（晚 5 分钟） → 08:40 1 路公交，09:05 到。</p>
+            <small>看通勤卡 ›</small>
+          </figure>
+          <figure class="bubble worried">
+            <figcaption>路上</figcaption>
+            <p>去公司：08:12 的 C3 火车晚 12 分钟。现在这样：09:20 到。</p>
+            <small>同一件事只说一次。</small>
+          </figure>
+        </div>
+        <p class="note">罢工、施工的公告常常提前几天发：Navette 读公告文字里写的日期，不是这天的事放进「之后几天」，路线不走的日子不提。公告说某班车取消，算路线时就跳过它。</p>
+      </section>
+
+      <section id="trip" class="wrap">
+        <h2>临时要去哪儿</h2>
+        <p>周末去看电影、去朋友家：给出几种走法，挑一种存成那天的临时行程，那天照样提醒，过了自动删掉。地点可以是存的地方、站名，或者地址。</p>
+<pre class="term"><span class="p">$</span> navette trip 家 "Cinéma, Nice" --date 2026-03-07 --arrive 16:45
+
+家 → Cinéma · 2026-03-07（周六）
+
+① 15:58 出发 → 16:27 到（29 分钟，换乘 1 次）
+   15:58 [电车] L1  Masséna → 16:03 Jean Médecin
+   换站台，走 3 分钟
+   16:12 [公交] 12 往 Saint-Isidore  Jean Médecin → 16:22 Gambetta
+   走 5 分钟到目的地
+
+② 16:09 出发 → 16:31 到（22 分钟，不用换乘）
+   走 6 分钟到 Nice-Ville
+   16:15 [火车] C13 往 Menton  Nice-Ville → 16:19 Nice Riquier
+   走 11 分钟到目的地
+
+<span class="p">$</span> navette trip 家 "Cinéma, Nice" --date 2026-03-07 --arrive 16:45 --save 看电影 --pick 2
+存好了：第 2 种存成「看电影」（只在 2026-03-07）。</pre>
+        <p class="note">示例里的路线是编的。</p>
+      </section>
+
+      <section id="use" class="wrap">
+        <h2>怎么用</h2>
+        <div class="cols">
+          <div>
+            <h3>命令行</h3>
+<pre class="term"><span class="p">$</span> git clone https://github.com/RedCarpG/navette
+<span class="p">$</span> cd navette && npm install && npm run build
+<span class="p">$</span> cp config.example.json ~/.navette/config.json
+<span class="c"># 改成自己的路线，然后：</span>
+<span class="p">$</span> node bin/navette.mjs plan --tomorrow
+<span class="p">$</span> node bin/navette.mjs status
+<span class="p">$</span> node bin/navette.mjs trip 家 "某个地址"</pre>
+          </div>
+          <div>
+            <h3>在 Cirra 里</h3>
+            <p>打开「通勤」插件，跟她说你怎么上班（坐哪几条线、在哪站上下车、常坐几点的车），或者导入 Navette 的配置。之后不用管：前一晚、出门前、路上她会说，早上播报里带一句；「这周二、四去公司」「周六去 Antibes 怎么走」直接问她。</p>
+            <h3>数据从哪来</h3>
+            <p>法国的交通开放数据平台 <a href="https://transport.data.gouv.fr">transport.data.gouv.fr</a>：现在接了尼斯一带（Lignes d'Azur、ZOU! 火车和大巴、SNCF、Envibus，清单里还有 Cannes 和摩纳哥的公交）。各网络的数据许可见数据集页面。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <span>Navette · <a href="https://github.com/RedCarpG/navette/blob/main/LICENSE">MIT</a></span>
+      <span>数据：transport.data.gouv.fr 上各网络的开放数据</span>
+    </footer>
+
+    <script>
+      (function () {
+        var frame = document.getElementById("cardframe");
+        var buttons = document.querySelectorAll(".chips button");
+        function select(s) {
+          buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.s === s)); });
+        }
+        buttons.forEach(function (b) {
+          b.addEventListener("click", function () {
+            select(b.dataset.s);
+            frame.contentWindow.postMessage({ type: "demo-scenario", s: b.dataset.s }, "*");
+          });
+        });
+        var dark = document.getElementById("dark");
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        dark.checked = sysDark;
+        function theme() { frame.contentWindow.postMessage({ type: "demo-theme", dark: dark.checked }, "*"); }
+        dark.addEventListener("change", theme);
+        frame.addEventListener("load", theme);
+        window.addEventListener("message", function (e) {
+          if (e.source !== frame.contentWindow || !e.data) return;
+          if (e.data.type === "demo-height") frame.style.height = e.data.h + "px";
+          if (e.data.type === "demo-scenario-changed") select(e.data.s);
+        });
+      })();
+    </script>
+  </body>
+</html>

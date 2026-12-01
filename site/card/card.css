@@ -1,0 +1,155 @@
+/* 通勤卡。颜色跟 Cirra 的主题：--cirra-*（接口 1.33），老 Cirra 用 --b-*，都没有时用后面写死的。 */
+:root {
+  --bg: var(--cirra-bubble-bg, var(--b-bg, #fff));
+  --fg: var(--cirra-bubble-text, var(--b-text, #222));
+  --edge: var(--cirra-bubble-border, var(--b-border, #ccc));
+  --mu: var(--cirra-muted, #7d8590);
+  --hair: var(--cirra-line, rgba(128, 128, 128, 0.28));
+  --accent: var(--cirra-accent, #2f7fd8);
+  --ok: var(--cirra-ok, #3f9b6e);
+  --warn: var(--cirra-alert, #c98a1b);
+  --bad: var(--cirra-error, #cf5f57);
+  /* 车种的颜色：一眼分得出电车、火车、公交 */
+  --m-tram: #0f9d8a;
+  --m-metro: #7048e8;
+  --m-rail: #3b5bdb;
+  --m-bus: #e8590c;
+  --m-coach: #b5651d;
+  --m-ferry: #1c7ed6;
+  --m-cable: #ae3ec9;
+  --m-walk: #868e96;
+  --m-other: #5c677d;
+}
+body {
+  margin: 0;
+  user-select: none;
+  cursor: default;
+}
+.card {
+  margin: 6px;
+  padding: 10px 12px 8px;
+  border-radius: var(--cirra-radius, 12px);
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--edge);
+  box-shadow: var(--b-shadow, none);
+  font-variant-numeric: tabular-nums;
+}
+.mu { color: var(--mu); }
+.sm { font-size: 0.85em; }
+header, footer { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#name {
+  white-space: nowrap;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--cirra-radius-sm, 6px);
+  background: transparent;
+  font-weight: 700;
+}
+#name:not(:disabled)::after { content: " ▾"; color: var(--mu); font-weight: 400; font-size: 0.8em; }
+#name:not(:disabled):hover { background: var(--hair); }
+#name:disabled { cursor: default; }
+.tools button {
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--cirra-radius-sm, 6px);
+}
+.tools button:hover { background: var(--hair); color: var(--fg); }
+.menu {
+  margin: 4px 0;
+  border: 1px solid var(--hair);
+  border-radius: var(--cirra-radius-sm, 6px);
+  overflow: hidden;
+}
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+}
+.menu button:hover, .menu button[aria-checked="true"] { background: var(--hair); }
+.big { margin: 8px 0 4px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#count { font-size: 1.5em; font-weight: 700; }
+#count.soon { color: var(--warn); }
+#count.now { color: var(--bad); }
+.tabs { display: flex; gap: 4px; margin: 4px 0 6px; }
+.tabs button {
+  flex: 1;
+  padding: 3px 4px;
+  border: 1px solid var(--hair);
+  border-radius: var(--cirra-radius-sm, 6px);
+  background: transparent;
+}
+.tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tabs button.off { text-decoration: line-through; color: var(--mu); }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: grid; grid-template-columns: 44px 1fr auto; gap: 2px 8px; align-items: baseline; padding: 5px 0; }
+.step + .gap, .gap + .step { border-top: 0; }
+.time { font-weight: 600; }
+.time s { display: block; font-weight: 400; color: var(--mu); font-size: 0.8em; }
+.step { --m: var(--m-other); border-left: 3px solid var(--m); padding-left: 6px; margin-left: -9px; }
+.mode-tram { --m: var(--m-tram); }
+.mode-metro { --m: var(--m-metro); }
+.mode-rail { --m: var(--m-rail); }
+.mode-bus { --m: var(--m-bus); }
+.mode-coach { --m: var(--m-coach); }
+.mode-ferry { --m: var(--m-ferry); }
+.mode-cable { --m: var(--m-cable); }
+.mode-walk { --m: var(--m-walk); border-left-style: dotted; }
+.vehicle { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px 0 4px;
+  border-radius: 999px;
+  background: var(--m);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.line {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1.5px solid var(--m);
+  color: var(--m);
+  font-weight: 700;
+  font-size: 0.85em;
+  text-align: center;
+  line-height: 1.4;
+}
+.headsign { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route { margin-top: 1px; }
+.where { min-width: 0; }
+.where .to { color: var(--mu); }
+.alt { grid-column: 2 / 4; color: var(--mu); font-size: 0.8em; }
+.badge { font-size: 0.8em; white-space: nowrap; }
+.badge.live::before { content: "● "; color: var(--ok); }
+.badge.late { color: var(--warn); font-weight: 600; }
+.badge.bad { color: var(--bad); font-weight: 600; }
+.step.cancelled .where, .step.cancelled .time { text-decoration: line-through; color: var(--mu); }
+.gap { padding: 1px 0 1px 52px; font-size: 0.8em; color: var(--mu); }
+.gap.tight { color: var(--warn); }
+.arrive { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 4px 0 2px; border-top: 1px solid var(--hair); margin-top: 2px; }
+section { margin-top: 8px; }
+h4 { margin: 0 0 2px; font-size: 0.85em; color: var(--mu); font-weight: 600; }
+ul { margin: 0; padding-left: 16px; font-size: 0.85em; }
+.alerts li { color: var(--bad); }
+.upcoming .when { color: var(--mu); margin-right: 4px; }
+#notes { margin-top: 6px; }
+footer { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--hair); }
