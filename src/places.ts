@@ -47,13 +47,12 @@ function stopMatches(g: DayGraph, name: string, network?: string): number[] {
 }
 
 function fromStops(g: DayGraph, hits: number[], label: string, how: ResolvedPlace["how"]): ResolvedPlace {
-  // Names that differ and lie far apart are different places: ask which one.
+  // Stops that lie far apart are different places, even when they share a name ("Gare"): ask which one.
   const names = [...new Set(hits.map((i) => g.stops[i].name))];
-  if (names.length > 1) {
-    const first = g.stops[hits[0]];
-    const spread = Math.max(...hits.map((i) => distance(first, g.stops[i])));
-    if (spread > 800) throw new PlaceError(`"${label}" matches several places`, names.slice(0, 8));
-  }
+  const first = g.stops[hits[0]];
+  const spread = Math.max(...hits.map((i) => distance(first, g.stops[i])));
+  if (names.length > 1 && spread > 800) throw new PlaceError(`"${label}" matches several places`, names.slice(0, 8));
+  if (spread > 1500) throw new PlaceError(`"${label}" is the name of stops in several places; say which (add the town or the line)`);
   const s = g.stops[hits[0]];
   return { label: names.length === 1 ? names[0] : label, how, endpoints: hits.map((stop) => ({ stop, walk: 0 })), lat: s.lat, lon: s.lon };
 }

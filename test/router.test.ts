@@ -75,6 +75,9 @@ describe("places", () => {
 
   it("asks when a name matches places far apart, and uses the geocoder otherwise", async () => {
     await expect(resolvePlace(g, "gare", {}, noGeo)).rejects.toBeInstanceOf(PlaceError);
+    // same name, far apart
+    const twin = buildDayGraph([{ ...city, stops: [...stops.slice(0, 4), { id: "D", name: "Alpha", lat: 43.75, lon: 7.25 }] }], "2026-03-04");
+    await expect(resolvePlace(twin, "alpha", {}, noGeo)).rejects.toThrow(/several places/);
     const geo = async () => ({ lat: 43.7501, lon: 7.2501, label: "Cinéma" });
     const p = await resolvePlace(g, "Cinéma du coin", {}, geo);
     expect(p.how).toBe("address");

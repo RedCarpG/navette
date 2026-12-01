@@ -1,6 +1,6 @@
 {
   "name": "navette",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Commute timetables, live delays and disruption alerts from open transit data (GTFS / GTFS-RT)",
   "type": "module",
