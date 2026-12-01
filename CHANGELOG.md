@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.4.0（2026-12-01）
+
+- **DayPack**：一条路线一天的车次（从时刻表切出来的，不带实时）加上站名、实时数据的地址、时刻表到哪天，纯 JSON。`buildDayPack()`（Node，读时刻表）做出来，`planDay(pack, live)`（不依赖 Node）算出和 `planFor()` 一样的结果。电脑把 pack 传到别处（比如 Cloudflare Worker），那边不碰时刻表文件也能按实时数据和公告算。`trimPack()` 只留常坐班次前后几小时，传起来小。`planFor()` 现在就是 `buildDayPack` + `fetchLive` + `planDay`。
+- **remind**（从 Cirra 通勤插件挪过来）：什么时候提醒、说什么（前一晚、出门前、路上、去公司的日子），中文。`remindTick()` 一分钟调一次，回这一刻要说的话和「说过了」；电脑上的插件和云上的值班用同一份，说法一样、不会重复说。
+- `applyRealtime()` 的时刻表索引参数可以不给（车次号已经在每班车上）。
+
 ## 0.3.2（2026-12-01）
 
 - 仓库改名为 `RedCarpG/navette-commute-planner`（npm 包名和命令还是 `navette`）：链接、GitHub Pages 地址（https://redcarpg.github.io/navette-commute-planner/）、查地址时的 User-Agent 跟着改。

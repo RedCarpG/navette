@@ -72,7 +72,7 @@ function estimate(tu: RtTripUpdate, stopId: string, sched: number, which: "arr" 
  * Overlay a trip-updates feed on departures (returns new objects). Departures the
  * feed shows as already past the boarding stop are dropped.
  */
-export function applyRealtime(deps: Departure[], feed: RtFeed, index: NetworkIndex, date: string): Departure[] {
+export function applyRealtime(deps: Departure[], feed: RtFeed, index: Pick<NetworkIndex, "trips"> | undefined, date: string): Departure[] {
   const ymd = date.replaceAll("-", "");
   const byId = new Map<string, RtTripUpdate>();
   const byNumber = new Map<string, RtTripUpdate>();
@@ -83,7 +83,7 @@ export function applyRealtime(deps: Departure[], feed: RtFeed, index: NetworkInd
     if (n) byNumber.set(n, tu);
   }
   return deps.flatMap((d): Departure[] => {
-    const tu = byId.get(d.tripId) ?? byNumber.get(index.trips[d.tripId]?.[3] || trainNumber(d.tripId) || "-");
+    const tu = byId.get(d.tripId) ?? byNumber.get(d.trainNumber || index?.trips[d.tripId]?.[3] || trainNumber(d.tripId) || "-");
     if (!tu) return [d];
     // Feeds list only the stops still ahead; if every listed stop comes after ours, the vehicle has passed it.
     const own = tu.stops.some((s) => s.stopId === d.fromStop);

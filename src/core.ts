@@ -7,6 +7,8 @@ export * from "./stops.js";
 export * from "./plan.js";
 export * from "./timetable.js";
 export * from "./alerts.js";
+export * from "./day.js";
+export * from "./remind.js";
 export * from "./networks.js";
 export * from "./gtfs/rt.js";
 export * from "./router.js";
