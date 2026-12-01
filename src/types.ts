@@ -69,6 +69,8 @@ export type Leg = LegOption | { choose: LegOption[] };
 
 export interface Route {
   name: string;
+  /** A one-off trip: only on this day (YYYY-MM-DD). */
+  date?: string;
   days?: string[];
   depart_at?: string;
   arrive_by?: string;
@@ -81,6 +83,16 @@ export interface Config {
   region?: string;
   timezone?: string;
   routes: Route[];
+  /** Named places for trip search: "家": "Masséna", "朋友家": { "address": "…" }. */
+  places?: Record<string, string | { stop?: string; network?: string; lat?: number; lon?: number; address?: string }>;
+  /** Networks to search journeys in (default: the region's networks with a known timetable, plus those the routes use). */
+  trip_networks?: string[];
+}
+
+/** Whether a route is used on a date (its weekdays, or its one-off date). */
+export function routeRunsOn(r: Route, date: string, weekdayOf: (d: string) => string): boolean {
+  if (r.date) return r.date === date;
+  return !r.days || r.days.includes(weekdayOf(date));
 }
 
 /** A service alert relevant to a route. */

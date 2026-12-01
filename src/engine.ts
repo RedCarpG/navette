@@ -6,6 +6,9 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildIndex, getGtfsZip, readStops, type NetworkIndex } from "./gtfs/static.js";
+import { buildTable, type NetworkTable } from "./gtfs/table.js";
+import { buildDayGraph, findJourneys, type DayGraph, type Journey } from "./router.js";
+import { resolvePlace, type Geocoder, type ResolvedPlace } from "./places.js";
 import { fetchFeed, type RtFeed } from "./gtfs/rt.js";
 import { cancelledTrains, daysIn, matchAlert, onDate, stationKeys, toDisruption, type AlertContext } from "./alerts.js";
 import { findNetwork, type Registry } from "./networks.js";
@@ -258,4 +261,114 @@ export async function findStops(reg: Registry, network: string, query: string, o
   const { zip } = await getGtfsZip(findNetwork(reg, network), { dir: opt.cacheDir ?? join(HOME, "cache"), refresh: opt.refresh, log: opt.log });
   const seen = new Set<string>();
   return searchStops(readStops(zip), query).filter((s) => !seen.has(s.name) && seen.add(s.name));
+}
+
+// ---- Journey search (one-off trips) ----
+
+const tableMemo = new Map<string, { at: number; table: NetworkTable }>();
+const graphMemo = new Map<string, DayGraph>();
+
+/** Networks searched for trips: configured, or the region's ones with a known timetable plus those the routes use. */
+export function tripNetworks(reg: Registry, cfg: Config): string[] {
+  if (cfg.trip_networks?.length) return cfg.trip_networks;
+  const used = new Set(cfg.routes.flatMap((r) => r.legs.flatMap((l) => legOptions(l).filter((o): o is RideLeg => !isWalk(o)).map((o) => o.network))));
+  return reg.networks.filter((n) => n.gtfs && (n.id !== "sncf" || used.has(n.id))).map((n) => n.id).concat([...used].filter((id) => !reg.networks.some((n) => n.id === id && n.gtfs)));
+}
+
+/** Whole timetables of networks (cached on disk and in memory). */
+export async function loadTables(reg: Registry, ids: string[], opt: EngineOptions = {}): Promise<NetworkTable[]> {
+  const dir = opt.cacheDir ?? join(HOME, "cache");
+  await mkdir(dir, { recursive: true });
+  const out: NetworkTable[] = [];
+  for (const id of ids) {
+    const net = findNetwork(reg, id);
+    const { zip, source } = await getGtfsZip(net, { dir, refresh: opt.refresh, log: opt.log });
+    const key = createHash("sha1").update(`table1:${zip.length}:${source}`).digest("hex").slice(0, 12);
+    const hit = tableMemo.get(key);
+    if (hit && Date.now() - hit.at < MEMO_MS) { out.push(hit.table); continue; }
+    const file = join(dir, `${id}.table.${key}.json`);
+    let table: NetworkTable;
+    try {
+      table = JSON.parse(await readFile(file, "utf8")) as NetworkTable;
+    } catch {
+      opt.log?.(`${id}: indexing the whole timetable for trip search…`);
+      table = buildTable(id, zip);
+      await writeFile(file, JSON.stringify(table));
+    }
+    tableMemo.set(key, { at: Date.now(), table });
+    out.push(table);
+  }
+  return out;
+}
+
+export interface TripQuery {
+  from: string;
+  to: string;
+  date: string;
+  /** "HH:MM": leave at or after. */
+  after?: string;
+  /** "HH:MM": arrive by. */
+  arriveBy?: string;
+  count?: number;
+}
+
+export interface TripResult {
+  from: ResolvedPlace;
+  to: ResolvedPlace;
+  date: string;
+  journeys: Journey[];
+  graph: DayGraph;
+  /** Epoch seconds of the day's midnight, to turn journey times into clock times. */
+  base: number;
+  networks: string[];
+  feedWarnings: FeedWarning[];
+}
+
+/** Search journeys between two places on a day. */
+export async function findTrips(q: TripQuery, cfg: Config, opt: EngineOptions & { geocode?: Geocoder } = {}): Promise<TripResult> {
+  const tz = cfg.timezone ?? DEFAULT_TZ;
+  const reg = opt.registry ?? (await loadRegistry(cfg.region));
+  const networks = tripNetworks(reg, cfg);
+  const tables = await loadTables(reg, networks, opt);
+  const gkey = `${q.date}|${networks.join(",")}|${tables.map((t) => t.trips.length).join(",")}`;
+  let graph = graphMemo.get(gkey);
+  if (!graph) {
+    graph = buildDayGraph(tables, q.date);
+    graphMemo.clear(); // one day at a time is enough
+    graphMemo.set(gkey, graph);
+  }
+  const from = await resolvePlace(graph, q.from, cfg.places, opt.geocode);
+  const to = await resolvePlace(graph, q.to, cfg.places, opt.geocode);
+  const base = localMidnight(q.date, tz);
+  const now = Date.now() / 1000;
+  const after = q.after ? parseClock(q.after) : q.arriveBy ? undefined : Math.max(0, Math.floor(now - base)); // today: from now; other days: from midnight
+  const journeys = findJourneys(graph, from.endpoints, to.endpoints, {
+    after: after !== undefined ? Math.max(0, after) : undefined,
+    arriveBy: q.arriveBy ? parseClock(q.arriveBy) : undefined,
+    count: q.count ?? 3,
+  });
+  const feedWarnings: FeedWarning[] = tables
+    .filter((t) => t.feedEnd && t.feedEnd < q.date)
+    .map((t) => ({ network: t.network, ends: t.feedEnd!, covered: false }));
+  return { from, to, date: q.date, journeys, graph, base, networks, feedWarnings };
+}
+
+/** Turn a found journey into a route used only on that day (so plans, live data and alerts work as for daily routes). */
+export function journeyToRoute(j: Journey, g: DayGraph, name: string, date: string): Route {
+  const legs: Route["legs"] = [];
+  const mins = (s: number) => Math.max(1, Math.round(s / 60));
+  if (j.walkStart >= 60) legs.push({ walk_minutes: mins(j.walkStart) });
+  let first = true;
+  for (const l of j.legs) {
+    if (l.kind === "walk") { legs.push({ walk_minutes: mins(l.seconds) }); continue; }
+    const leg: RideLeg = { network: l.network, lines: [l.line], from: g.stops[l.from].name, to: g.stops[l.to].name };
+    if (first) {
+      const h = Math.floor(l.dep / 3600), m = Math.floor((l.dep % 3600) / 60);
+      leg.prefer_departures = [`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`];
+      first = false;
+    }
+    legs.push(leg);
+  }
+  if (j.walkEnd >= 60) legs.push({ walk_minutes: mins(j.walkEnd) });
+  return { name, date, min_transfer_minutes: 2, legs };
 }

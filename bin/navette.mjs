@@ -5,7 +5,9 @@ import { getGtfsZip, readStops } from "../dist/gtfs/static.js";
 import { findNetwork } from "../dist/networks.js";
 import { searchStops } from "../dist/stops.js";
 import { clock, localDate, weekday } from "../dist/time.js";
-import { HOME, loadConfig, loadRegistry, planFor } from "../dist/engine.js";
+import { HOME, findTrips, journeyToRoute, loadConfig, loadRegistry, planFor } from "../dist/engine.js";
+import { routeRunsOn } from "../dist/types.js";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const args = process.argv.slice(2);
@@ -15,6 +17,10 @@ const refresh = !!flag("--refresh");
 const tomorrow = !!flag("--tomorrow");
 const dateArg = flag("--date");
 const verbose = !!flag("--verbose");
+const afterArg = flag("--after");
+const arriveArg = flag("--arrive");
+const saveArg = flag("--save");
+const pickArg = flag("--pick");
 const log = (m) => { if (verbose || !json) console.error(`· ${m}`); };
 const [cmd = "help", ...rest] = args;
 
@@ -120,6 +126,9 @@ async function main() {
   if (cmd === "help" || cmd === "--help") {
     console.log(`navette plan [路线] [--tomorrow | --date YYYY-MM-DD]   这天怎么走（今天会用实时数据）
 navette status [路线] [--tomorrow]                  这天路线上的异常、取消的车（只查得到今天和明天）
+navette trip <从哪> <到哪> [--tomorrow | --date …] [--after HH:MM | --arrive HH:MM]
+                                                    临时找路线：给几种走法（地点可以是存的地方、站名、「纬度,经度」、地址）
+                                                    加 --save 名字 [--pick 2] 把第几种存成那天的临时行程
 navette stops <网络> <站名>                         在某个网络里搜站
 navette feeds                                       各个网络的数据状态
 选项：--json  --refresh（重新下载时刻表）  --verbose
@@ -148,7 +157,7 @@ navette feeds                                       各个网络的数据状态
     const cfg = await loadConfig();
     const tz = cfg.timezone ?? "Europe/Paris";
     const date = typeof dateArg === "string" ? dateArg : localDate(Date.now(), tz, tomorrow ? 1 : 0);
-    const routes = rest[0] ? cfg.routes.filter((r) => r.name === rest[0]) : cfg.routes.filter((r) => !r.days || r.days.includes(weekday(date)));
+    const routes = rest[0] ? cfg.routes.filter((r) => r.name === rest[0]) : cfg.routes.filter((r) => routeRunsOn(r, date, weekday));
     if (!routes.length) throw new Error(rest[0] ? `no route named "${rest[0]}"` : `no route for ${date}`);
     const out = [];
     for (const route of routes) {
@@ -158,6 +167,40 @@ navette feeds                                       各个网络的数据状态
       else printPlan(rp, tz);
     }
     if (json) console.log(JSON.stringify(out, null, 2));
+    return;
+  }
+  if (cmd === "trip") {
+    const [from, to] = rest;
+    if (!from || !to) throw new Error("用法：navette trip <从哪> <到哪> [--tomorrow | --date YYYY-MM-DD] [--after HH:MM | --arrive HH:MM] [--save 名字]");
+    let cfg;
+    try { cfg = await loadConfig(); } catch { cfg = { region: "fr-paca", routes: [] }; }
+    const tz = cfg.timezone ?? "Europe/Paris";
+    const date = typeof dateArg === "string" ? dateArg : localDate(Date.now(), tz, tomorrow ? 1 : 0);
+    const r = await findTrips({ from, to, date, after: typeof afterArg === "string" ? afterArg : undefined, arriveBy: typeof arriveArg === "string" ? arriveArg : undefined }, cfg, { refresh, log });
+    if (json) return console.log(JSON.stringify({ from: r.from, to: r.to, date: r.date, journeys: r.journeys, stops: Object.fromEntries(r.journeys.flatMap((j) => j.legs.flatMap((l) => [l.from, l.to])).map((i) => [i, r.graph.stops[i].name])) }, null, 2));
+    const at = (sec) => clock(r.base + sec, tz);
+    const name = (i) => r.graph.stops[i].name;
+    console.log(`\n${r.from.label} → ${r.to.label} · ${date}（${WD[weekday(date)]}）`);
+    if (!r.journeys.length) console.log("  找不到能到的走法（换乘最多三四次、换乘时走路最远 400 米）。");
+    r.journeys.forEach((j, n) => {
+      const mins = Math.round((j.arrive - j.leave) / 60);
+      console.log(`\n${"①②③④⑤"[n]} ${at(j.leave)} 出发 → ${at(j.arrive)} 到（${mins} 分钟，${j.rides === 1 ? "不用换乘" : `换乘 ${j.rides - 1} 次`}）`);
+      if (j.walkStart >= 60) console.log(`   走 ${Math.round(j.walkStart / 60)} 分钟到 ${name(j.legs[0].from)}`);
+      for (const l of j.legs) {
+        if (l.kind === "walk") console.log(name(l.from) === name(l.to) ? `   换站台，走 ${Math.round(l.seconds / 60)} 分钟` : `   走 ${Math.round(l.seconds / 60)} 分钟到 ${name(l.to)}`);
+        else console.log(`   ${at(l.dep)} [${MODE[l.mode] || "车"}] ${l.line}${l.headsign ? ` 往 ${l.headsign}` : ""}  ${name(l.from)} → ${at(l.arr)} ${name(l.to)}`);
+      }
+      if (j.walkEnd >= 60) console.log(`   走 ${Math.round(j.walkEnd / 60)} 分钟到目的地`);
+    });
+    for (const w of r.feedWarnings) console.log(`注意：${feedText(w)}`);
+    if (typeof saveArg === "string" && r.journeys.length) {
+      const k = Math.min(r.journeys.length, Math.max(1, Number(pickArg) || 1)) - 1;
+      const route = journeyToRoute(r.journeys[k], r.graph, saveArg, date);
+      cfg.routes = [...cfg.routes.filter((x) => x.name !== saveArg), route];
+      const path = process.env.NAVETTE_CONFIG ?? join(HOME, "config.json");
+      await writeFile(path, JSON.stringify(cfg, null, 2));
+      console.log(`\n存好了：第 ${k + 1} 种存成「${saveArg}」（只在 ${date}）。用 navette plan ${saveArg} --date ${date} 看那天的实时情况。`);
+    }
     return;
   }
   throw new Error(`unknown command "${cmd}" (navette help)`);

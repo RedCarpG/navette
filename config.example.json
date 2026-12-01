@@ -5,17 +5,55 @@
   "routes": [
     {
       "name": "to-work",
-      "days": ["mon", "tue", "wed", "thu", "fri"],
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
       "arrive_by": "09:15",
       "legs": [
-        { "choose": [
-          { "network": "lignes-azur", "lines": ["L1"], "from": "Masséna", "to": "Gare Thiers" },
-          { "walk_minutes": 9 }
-        ] },
-        { "network": "zou-trains", "from": "Nice-Ville", "to": "Antibes", "prefer_departures": ["08:12", "08:42"] },
-        { "network": "envibus", "lines": ["1"], "from": "Gare SNCF Antibes", "towards": "Sophia" }
+        {
+          "choose": [
+            {
+              "network": "lignes-azur",
+              "lines": [
+                "L1"
+              ],
+              "from": "Masséna",
+              "to": "Gare Thiers"
+            },
+            {
+              "walk_minutes": 9
+            }
+          ]
+        },
+        {
+          "network": "zou-trains",
+          "from": "Nice-Ville",
+          "to": "Antibes",
+          "prefer_departures": [
+            "08:12",
+            "08:42"
+          ]
+        },
+        {
+          "network": "envibus",
+          "lines": [
+            "1"
+          ],
+          "from": "Gare SNCF Antibes",
+          "towards": "Sophia"
+        }
       ],
       "min_transfer_minutes": 4
     }
-  ]
+  ],
+  "places": {
+    "家": "Masséna",
+    "朋友家": {
+      "address": "1 Promenade des Anglais, Nice"
+    }
+  }
 }

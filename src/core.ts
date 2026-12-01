@@ -9,4 +9,7 @@ export * from "./timetable.js";
 export * from "./alerts.js";
 export * from "./networks.js";
 export * from "./gtfs/rt.js";
+export * from "./router.js";
+export * from "./places.js";
 export type { NetworkIndex, ServiceCal } from "./gtfs/static.js";
+export type { NetworkTable, TableTrip } from "./gtfs/table.js";
