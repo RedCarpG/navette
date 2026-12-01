@@ -32,5 +32,5 @@ if (!publish) {
   console.log("dry run; add --publish to create the release");
 } else {
   run("gh", ["release", "create", tag, tgz, "--target", out("git", ["rev-parse", "HEAD"]), "--title", tag, "--notes", notes]);
-  console.log(`\nuse it with:\n  "navette": "https://github.com/RedCarpG/navette/releases/download/${tag}/${tgz}"`);
+  console.log(`\nuse it with:\n  "navette": "https://github.com/RedCarpG/navette-commute-planner/releases/download/${tag}/${tgz}"`);
 }

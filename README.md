@@ -6,7 +6,7 @@
 - [Cirra](https://github.com/RedCarpG/cirra-deskpet) 的「通勤」插件（cirra-plugins 的 `plugins/commute`）用它来提醒。
 - 现在支持法国 PACA 大区（尼斯、Cannes、Antibes、Sophia、摩纳哥一带）的网络，见 [networks/fr-paca.json](networks/fr-paca.json)；以后加巴黎（IDFM PRIM）和别的城市。
 
-> 介绍和能点的通勤卡演示：**https://redcarpg.github.io/navette/**
+> 介绍和能点的通勤卡演示：**https://redcarpg.github.io/navette-commute-planner/**
 
 > 状态：0.3.0（2026-12-01）：命令行 `plan`、`status`、`trip`（临时找路线）、`stops`、`feeds`；异常公告、罢工和施工预告、时刻表过期提醒。更新记录见 [CHANGELOG.md](CHANGELOG.md)，设计见 [docs/design.md](docs/design.md)。
 
@@ -48,13 +48,13 @@ node bin/navette.mjs trip 家 朋友家 --tomorrow --after 11:00 --save 去朋�
 每个版本在 GitHub Release 上发一个 `navette-<版本>.tgz`，在 `package.json` 里按地址引用（和 `marketlens-core` 一样）：
 
 ```json
-"navette": "https://github.com/RedCarpG/navette/releases/download/v0.2.0/navette-0.2.0.tgz"
+"navette": "https://github.com/RedCarpG/navette-commute-planner/releases/download/v0.2.0/navette-0.2.0.tgz"
 ```
 
 还没发 Release 时，也可以按提交引用（npm 安装时会自动编译）：
 
 ```json
-"navette": "git+https://github.com/RedCarpG/navette.git#<提交>"
+"navette": "git+https://github.com/RedCarpG/navette-commute-planner.git#<提交>"
 ```
 
 发版：在本机运行 `node scripts/release.mjs`（预演）、`node scripts/release.mjs --publish`（打 tag、建 Release、上传 tgz，要装 gh）。云端会话不能建 Release。

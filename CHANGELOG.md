@@ -1,5 +1,9 @@
 # 更新记录
 
+## 0.3.2（2026-12-01）
+
+- 仓库改名为 `RedCarpG/navette-commute-planner`（npm 包名和命令还是 `navette`）：链接、GitHub Pages 地址（https://redcarpg.github.io/navette-commute-planner/）、查地址时的 User-Agent 跟着改。
+
 ## 0.3.1（2026-12-01）
 
 - 找路线时，同名但不在一处的站（各地都叫「Gare」的）也会让你说清楚是哪个，不再随便挑一个。

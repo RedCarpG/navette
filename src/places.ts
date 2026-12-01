@@ -26,7 +26,7 @@ export type Geocoder = (query: string) => Promise<{ lat: number; lon: number; la
 /** OpenStreetMap Nominatim, limited to France and Monaco. One request per call; their usage policy asks for at most one per second. */
 export const nominatim: Geocoder = async (query) => {
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr,mc&q=${encodeURIComponent(query)}`;
-  const res = await fetch(url, { headers: { "User-Agent": "navette (https://github.com/RedCarpG/navette)", "Accept-Language": "fr" } });
+  const res = await fetch(url, { headers: { "User-Agent": "navette (https://github.com/RedCarpG/navette-commute-planner)", "Accept-Language": "fr" } });
   if (!res.ok) throw new Error(`address lookup failed: HTTP ${res.status}`);
   const [hit] = (await res.json()) as { lat: string; lon: string; display_name: string }[];
   return hit ? { lat: Number(hit.lat), lon: Number(hit.lon), label: hit.display_name.split(",").slice(0, 3).join(",") } : undefined;
