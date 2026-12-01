@@ -45,6 +45,14 @@ node bin/navette.mjs stops lignes-azur massena  # 搜站名，填配置用
 "navette": "https://github.com/RedCarpG/navette/releases/download/v0.2.0/navette-0.2.0.tgz"
 ```
 
+还没发 Release 时，也可以按提交引用（npm 安装时会自动编译）：
+
+```json
+"navette": "git+https://github.com/RedCarpG/navette.git#<提交>"
+```
+
+发版：在本机运行 `node scripts/release.mjs`（预演）、`node scripts/release.mjs --publish`（打 tag、建 Release、上传 tgz，要装 gh）。云端会话不能建 Release。
+
 - `navette`：全部，包括下载、缓存时刻表（要 Node 20+）和 `planFor()`。
 - `navette/core`：不依赖 Node 的部分（读实时数据、算路线、认公告），能在 Cloudflare Worker 里跑。
 
