@@ -1,0 +1,85 @@
+{
+  "$comment": "Transit networks around Nice / Côte d'Azur. Each entry points at a transport.data.gouv.fr dataset; feed URLs are resolved from its API at runtime and the ones below are last-known hints (checked 2026-12-01).",
+  "region": "fr-paca",
+  "networks": [
+    {
+      "id": "lignes-azur",
+      "name": "Lignes d'Azur",
+      "modes": ["tram", "bus"],
+      "dataset": "donnees-statiques-et-dynamiques-du-reseau-de-transport-lignes-dazur",
+      "gtfs": "https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip",
+      "realtime": {
+        "trip_updates": "https://ara-api.enroute.mobi/rla/gtfs/trip-updates",
+        "vehicle_positions": "https://ara-api.enroute.mobi/rla/gtfs/vehicle-positions"
+      },
+      "notes": "No GTFS-RT service alerts feed. The dataset page logged several outage days in Oct-Nov 2026."
+    },
+    {
+      "id": "zou-trains",
+      "name": "ZOU! trains (TER Sud)",
+      "modes": ["rail"],
+      "dataset": "trains-zou-en-provence-alpes-cote-dazur",
+      "gtfs": "https://proxy-data.zou.maregionsud.fr/GTFS/GTFS_SIBR_zou_ferre_datasud.zip",
+      "realtime": {
+        "trip_updates": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_express.pb",
+        "service_alerts": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_SA_ZOU_express.pb"
+      },
+      "notes": "Stations keep SNCF names: the station next to Nice airport is 'Nice Saint-Augustin'. Lines are named C1..C13."
+    },
+    {
+      "id": "sncf",
+      "name": "SNCF (TGV, Intercités, TER, national)",
+      "modes": ["rail"],
+      "dataset": "horaires-sncf",
+      "gtfs": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
+      "realtime": {
+        "trip_updates": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+        "service_alerts": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts"
+      },
+      "notes": "Large national feed. Trip updates only cover the next 60 minutes. Delays and alerts are separate feeds; join them by train number. Licence ODbL."
+    },
+    {
+      "id": "zou-express",
+      "name": "ZOU! Express (interurban coaches)",
+      "modes": ["bus"],
+      "dataset": "lignes-des-reseaux-transport-zou-provence-alpes-cote-d-azur-express-3-3",
+      "notes": "GTFS + GTFS-RT trip updates and service alerts; URLs via data.gouv.fr resource links."
+    },
+    {
+      "id": "zou-proximite",
+      "name": "ZOU! Proximité (local interurban buses)",
+      "modes": ["bus"],
+      "dataset": "lignes-des-reseaux-transport-zou-provence-alpes-cote-d-azur-proximite-3-3",
+      "notes": "GTFS + GTFS-RT trip updates and service alerts."
+    },
+    {
+      "id": "envibus",
+      "name": "Envibus (CA Sophia Antipolis)",
+      "modes": ["bus"],
+      "dataset": "arrets-horaires-et-parcours-theoriques-des-bus-du-reseau-des-transports-publics-envibus",
+      "transport_resource_id": 79342,
+      "gtfs": "https://open-share.agglo-casa.fr/s/34FS2SWg36NEZk4/download",
+      "realtime": {},
+      "notes": "Timetable only, no GTFS-RT. The publisher's host refused cloud connections on 2026-12-01; fall back to the transport.data.gouv.fr resource-history copy. Timetables are published in short periods (one ended 2026-12-20): warn when the feed expires."
+    },
+    {
+      "id": "palmbus",
+      "name": "Palm Bus (Cannes, Pays de Lérins)",
+      "modes": ["bus"],
+      "dataset": "horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins",
+      "realtime": {
+        "trip_updates": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-trip-update",
+        "vehicle_positions": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-vehicle-position",
+        "service_alerts": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-service-alert"
+      }
+    },
+    {
+      "id": "cam-monaco",
+      "name": "Compagnie des Autobus de Monaco",
+      "modes": ["bus"],
+      "dataset": "gtfs-3",
+      "realtime": {},
+      "notes": "Timetable only."
+    }
+  ]
+}
