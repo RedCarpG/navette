@@ -5,7 +5,31 @@
   "description": "Commute timetables, live delays and disruption alerts from open transit data (GTFS / GTFS-RT)",
   "type": "module",
   "scripts": {
-    "check:private": "node scripts/check-private.mjs"
+    "build": "tsc -p .",
+    "test": "vitest run",
+    "check:private": "node scripts/check-private.mjs",
+    "typecheck": "tsc -p . --noEmit"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3"
+  },
+  "bin": {
+    "navette": "bin/navette.mjs"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "bin",
+    "networks"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
 }

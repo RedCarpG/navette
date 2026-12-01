@@ -121,7 +121,7 @@ Cirra 的「通勤」插件只依赖 Navette 的发布包，自己管：
 
 | 步 | 做什么 |
 |---|---|
-| 0.1 | `gtfs/static`、`gtfs/rt`、`plan`、`config`；命令行 `next`、`plan`、`stops`、`feeds`；先接 Lignes d'Azur、ZOU! 火车、Envibus |
+| 0.1（做了大部分，2026-12-01） | `gtfs/static`、`gtfs/rt`、`plan`、`config`；命令行 `next`、`plan`、`stops`、`feeds`；先接 Lignes d'Azur、ZOU! 火车、Envibus |
 | 0.2 | `alerts` 和 `status`；SNCF 全国；时刻表过期提醒；发第一个包，Cirra 插件接上 |
 | 0.3 | 巴黎（IDFM PRIM，要 key）；Palm Bus、ZOU! 大巴、摩纳哥 |
 | 以后 | 开车一段（TomTom）；滑雪季路线；读日历判断远程的日子 |
