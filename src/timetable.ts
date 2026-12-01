@@ -42,6 +42,7 @@ export function legDepartures(index: NetworkIndex, leg: RideLeg, date: string, t
     if (leg.lines?.length && !leg.lines.includes(line)) continue;
     out.push({
       network: index.network, line, routeId: t[0], headsign: t[2], tripId: trip, fromStop: id, toStop: a[2], fromSeq: seq,
+      ...(t[3] ? { trainNumber: t[3] } : {}),
       dep: base + dep, arr: base + a[1], live: false,
     });
   }

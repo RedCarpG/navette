@@ -35,13 +35,33 @@ function fmtRide(rp, s, tz) {
   return `${d.line}${d.headsign ? ` 往 ${d.headsign}` : ""}  ${clock(s.start, tz)}${sched} ${from} → ${clock(s.end, tz)} ${to}${live}`;
 }
 
+const legName = (rp, i) => {
+  const leg = rp.route.legs[i];
+  const o = leg && ("choose" in leg ? leg.choose : [leg]).find((x) => !("walk_minutes" in x));
+  return o ? `第 ${i + 1} 段（${o.lines?.join("/") ?? o.network}）` : `第 ${i + 1} 段`;
+};
+function warnText(w, rp, tz) {
+  const at = w.at ? clock(w.at, tz) : "";
+  switch (w.kind) {
+    case "nothing-before": return `${legName(rp, w.leg)}在 ${at} 前没有能赶上的车`;
+    case "nothing-after": return `${legName(rp, w.leg)}在 ${at} 以后这天没有车了`;
+    case "anchor-missing": return `${at} 前后没有这班车`;
+    case "anchor-cancelled": return `这班车取消了`;
+    default: return "找不到能接上的车";
+  }
+}
+const NET = { "lignes-azur": "Lignes d'Azur", envibus: "Envibus", "zou-trains": "ZOU! 火车", sncf: "SNCF", palmbus: "Palm Bus", "cam-monaco": "摩纳哥公交" };
+const feedText = (w) => w.covered
+  ? `${NET[w.network] ?? w.network} 的时刻表只到 ${w.ends}，之后的要等新时刻表发布`
+  : `${NET[w.network] ?? w.network} 的时刻表只到 ${w.ends}，这天还没有数据（新时刻表还没发布），这一段算不出来`;
+
 function printPlan(rp, tz) {
   const r = rp.route;
   console.log(`\n${r.name} · ${rp.date}（${WD[weekday(rp.date)]}）`);
   for (const p of rp.plans) {
     const a = p.anchor?.departure;
     console.log(`\n── ${a ? `坐 ${clock(a.dep, tz)} 那班（${a.line}${a.headsign ? ` 往 ${a.headsign}` : ""}）` : "最早的走法"}`);
-    if (!p.steps.length || p.warnings.length) { console.log(`   ${p.warnings.join("；") || "找不到能接上的车"}`); if (!p.steps.length) continue; }
+    if (!p.steps.length || p.warnings.length) { console.log(`   ${p.warnings.map((w) => warnText(w, rp, tz)).join("；") || "找不到能接上的车"}`); if (!p.steps.length) continue; }
     console.log(`   ${clock(p.start, tz)} 出发`);
     p.steps.forEach((s, i) => {
       const n = "①②③④⑤⑥⑦⑧"[i] ?? `${i + 1}.`;
@@ -56,16 +76,49 @@ function printPlan(rp, tz) {
     });
     console.log(`   ${clock(p.end, tz)} 到`);
   }
+  printStatus(rp, tz, false);
+}
+
+const MATCH = { train: "你会坐的车次", line: "这条线", stop: "这一站", mention: "提到了路线上的站" };
+const EFFECT = { NO_SERVICE: "停运", REDUCED_SERVICE: "减少班次", SIGNIFICANT_DELAYS: "严重晚点", DETOUR: "改道", MODIFIED_SERVICE: "调整", STOP_MOVED: "站点移动" };
+const CAUSE = { STRIKE: "罢工", ACCIDENT: "事故", WEATHER: "天气", MAINTENANCE: "维修", CONSTRUCTION: "施工", TECHNICAL_PROBLEM: "技术故障", DEMONSTRATION: "示威", POLICE_ACTIVITY: "警方行动", MEDICAL_EMERGENCY: "医疗急救" };
+
+function printStatus(rp, tz, header = true) {
+  if (header) console.log(`\n${rp.route.name} · ${rp.date}（${WD[weekday(rp.date)]}）`);
+  const range = (d) => d.start ? `${clock(d.start, tz)}${d.end ? `–${clock(d.end, tz)}` : ""}` : "";
+  const show = (d) => {
+    const tags = [EFFECT[d.effect], CAUSE[d.cause]].filter(Boolean).join("，");
+    // Name the trains of the plans first; just count the others.
+    const planned = new Set(rp.plans.flatMap((p) => p.steps.flatMap((s) => [s.departure, ...(s.alternatives ?? []).map((a) => a.departure)])).filter(Boolean).map((x) => x.trainNumber));
+    const hit = (d.trains ?? []).map((n) => rp.trains[n]).filter(Boolean).sort((a, b) => a.dep - b.dep);
+    const mine = hit.length <= 3 ? hit : hit.filter((x) => planned.has(x.trainNumber));
+    const others = hit.length - mine.length;
+    const trains = [...mine.map((x) => `${x.line} ${clock(x.dep, tz)}（${x.trainNumber}）`), ...(others ? [`${mine.length ? "另外 " : ""}${others} 班车`] : [])];
+    const when = d.dates?.length ? d.dates.map(([a, b]) => a === b ? a : `${a} 到 ${b}`).join("、") : range(d);
+    console.log(`  · ${d.header.slice(0, 160)}${tags ? `（${tags}）` : ""}`);
+    console.log(`    ${trains.length ? `你的车：${trains.join("、")}` : MATCH[d.match]} · ${d.network}${when ? ` · ${when}` : ""}`);
+    if (d.description) console.log(`    ${d.description.slice(0, 200)}${d.description.length > 200 ? "…" : ""}`);
+  };
   if (rp.disruptions.length) {
     console.log("\n异常：");
-    for (const d of rp.disruptions) console.log(`  · [${d.network}] ${d.header}${d.effect ? `（${d.effect}）` : ""}`);
+    rp.disruptions.forEach(show);
   }
-  for (const w of rp.feedWarnings) console.log(`注意：${w}`);
+  if (header && rp.upcoming?.length) {
+    console.log("\n之后几天：");
+    rp.upcoming.forEach(show);
+  }
+  if (!rp.disruptions.length && header) console.log(rp.date <= localDate(Date.now(), tz, 1) ? "  没有找到相关的异常。" : "  （只查得到今天和明天的异常）");
+  if (rp.cancelled.length) {
+    console.log("\n取消的车：");
+    for (const d of rp.cancelled) console.log(`  · ${d.line}${d.trainNumber ? ` ${d.trainNumber}` : ""} ${clock(d.dep, tz)} ${rp.stopName(d.network, d.fromStop)} → ${rp.stopName(d.network, d.toStop)}`);
+  }
+  for (const w of rp.feedWarnings) console.log(`注意：${feedText(w)}`);
 }
 
 async function main() {
   if (cmd === "help" || cmd === "--help") {
     console.log(`navette plan [路线] [--tomorrow | --date YYYY-MM-DD]   这天怎么走（今天会用实时数据）
+navette status [路线] [--tomorrow]                  这天路线上的异常、取消的车（只查得到今天和明天）
 navette stops <网络> <站名>                         在某个网络里搜站
 navette feeds                                       各个网络的数据状态
 选项：--json  --refresh（重新下载时刻表）  --verbose
@@ -90,7 +143,7 @@ navette feeds                                       各个网络的数据状态
     }
     return;
   }
-  if (cmd === "plan" || cmd === "next") {
+  if (cmd === "plan" || cmd === "next" || cmd === "status") {
     const cfg = await loadConfig();
     const tz = cfg.timezone ?? "Europe/Paris";
     const date = typeof dateArg === "string" ? dateArg : localDate(Date.now(), tz, tomorrow ? 1 : 0);
@@ -99,7 +152,8 @@ navette feeds                                       各个网络的数据状态
     const out = [];
     for (const route of routes) {
       const rp = await planFor(route, date, cfg, { refresh, log });
-      if (json) out.push({ route: rp.route.name, date: rp.date, plans: rp.plans, disruptions: rp.disruptions, timetableOnly: rp.timetableOnly, feedWarnings: rp.feedWarnings });
+      if (json) { const { route, stopName, ...rest } = rp; out.push({ route: route.name, ...rest }); }
+      else if (cmd === "status") printStatus(rp, tz);
       else printPlan(rp, tz);
     }
     if (json) console.log(JSON.stringify(out, null, 2));

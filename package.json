@@ -1,6 +1,6 @@
 {
   "name": "navette",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Commute timetables, live delays and disruption alerts from open transit data (GTFS / GTFS-RT)",
   "type": "module",
@@ -8,7 +8,9 @@
     "build": "tsc -p .",
     "test": "vitest run",
     "check:private": "node scripts/check-private.mjs",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "prepack": "npm run build",
+    "release": "npm pack"
   },
   "license": "UNLICENSED",
   "devDependencies": {
@@ -31,5 +33,17 @@
   ],
   "engines": {
     "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./networks/*": "./networks/*",
+    "./package.json": "./package.json"
   }
 }

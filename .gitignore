@@ -4,3 +4,4 @@ dist/
 config.json
 *.local.json
 .private-words
+*.tgz

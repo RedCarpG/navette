@@ -9,6 +9,8 @@ export interface NetworkInfo {
   transport_resource_id?: number;
   gtfs?: string;
   realtime?: { trip_updates?: string; vehicle_positions?: string; service_alerts?: string };
+  /** Other networks whose live feeds (trip updates, alerts) also cover this one's vehicles, matched by train number. */
+  also_live?: string[];
   notes?: string;
 }
 export interface Registry {

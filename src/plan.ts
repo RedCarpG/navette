@@ -18,11 +18,17 @@ export interface Step {
   /** Minutes between the previous step's end and this step's start (rides only). */
   slackMinutes?: number;
 }
+/** Why a plan is incomplete. `leg` is 0-based; `at` is the time it was looking from/to. */
+export interface PlanWarning {
+  kind: "nothing-before" | "nothing-after" | "anchor-missing" | "anchor-cancelled" | "no-connection";
+  leg?: number;
+  at?: number;
+}
 export interface Plan {
   steps: Step[];
   start: number;
   end: number;
-  warnings: string[];
+  warnings: PlanWarning[];
   /** The departure the plan was built around (e.g. the usual 08:20 train). */
   anchor?: Step;
 }
@@ -64,19 +70,19 @@ function pick(options: PlanOption[], legIdx: number, dir: "back" | "fwd", t: num
   return rest.length ? { ...best, alternatives: rest } : best;
 }
 
-function build(options: PlanOption[][], seed: Step, transfer: number, warnings: string[]): Plan | undefined {
+function build(options: PlanOption[][], seed: Step, transfer: number, warnings: PlanWarning[]): Plan | undefined {
   const steps: Step[] = [];
   steps[seed.leg] = seed;
   for (let i = seed.leg - 1; i >= 0; i--) {
     const next = steps[i + 1];
     const s = pick(options[i], i, "back", next.start - (next.kind === "ride" ? transfer : 0));
-    if (!s) { warnings.push(`leg ${i + 1}: nothing early enough`); return undefined; }
+    if (!s) { warnings.push({ kind: "nothing-before", leg: i, at: next.start }); return undefined; }
     steps[i] = s;
   }
   for (let i = seed.leg + 1; i < options.length; i++) {
     const prev = steps[i - 1];
     const s = pick(options[i], i, "fwd", prev.end + (prev.kind === "ride" ? transfer : 0));
-    if (!s) { warnings.push(`leg ${i + 1}: nothing after ${prev.end}`); return undefined; }
+    if (!s) { warnings.push({ kind: "nothing-after", leg: i, at: prev.end }); return undefined; }
     steps[i] = s;
   }
   for (let i = 1; i < steps.length; i++) {
@@ -95,16 +101,16 @@ export function planRoute(options: PlanOption[][], opt: PlanOptions): Plan[] {
     for (const t of opt.anchor.times) {
       // Identify "the 08:20" by timetable time, then plan with live times.
       const d = all.filter((x) => Math.abs(x.dep - t) <= 20 * 60).sort((a, b) => Math.abs(a.dep - t) - Math.abs(b.dep - t))[0];
-      const warnings: string[] = [];
-      if (!d) { plans.push({ steps: [], start: t, end: t, warnings: ["no departure near this time"] }); continue; }
+      const warnings: PlanWarning[] = [];
+      if (!d) { plans.push({ steps: [], start: t, end: t, warnings: [{ kind: "anchor-missing", leg: opt.anchor.leg, at: t }] }); continue; }
       const seed: Step = { leg: opt.anchor.leg, kind: "ride", departure: d, start: depTime(d), end: arrTime(d) };
-      if (d.cancelled) { plans.push({ steps: [seed], start: seed.start, end: seed.end, warnings: ["cancelled"], anchor: seed }); continue; }
+      if (d.cancelled) { plans.push({ steps: [seed], start: seed.start, end: seed.end, warnings: [{ kind: "anchor-cancelled", leg: opt.anchor.leg, at: seed.start }], anchor: seed }); continue; }
       const p = build(options, seed, transfer, warnings);
       plans.push(p ? { ...p, anchor: seed } : { steps: [seed], start: seed.start, end: seed.end, warnings, anchor: seed });
     }
     return plans;
   }
-  const warnings: string[] = [];
+  const warnings: PlanWarning[] = [];
   if (opt.arriveBy !== undefined) {
     const last = options.length - 1;
     const s = pick(options[last], last, "back", opt.arriveBy);
@@ -113,6 +119,6 @@ export function planRoute(options: PlanOption[][], opt: PlanOptions): Plan[] {
     const s = pick(options[0], 0, "fwd", opt.departAt ?? Math.floor(Date.now() / 1000));
     if (s) { const p = build(options, s, transfer, warnings); if (p) plans.push(p); }
   }
-  if (!plans.length) plans.push({ steps: [], start: 0, end: 0, warnings: warnings.length ? warnings : ["no connection found"] });
+  if (!plans.length) plans.push({ steps: [], start: 0, end: 0, warnings: warnings.length ? warnings : [{ kind: "no-connection" }] });
   return plans;
 }

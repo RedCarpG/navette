@@ -5,7 +5,10 @@
     {
       "id": "lignes-azur",
       "name": "Lignes d'Azur",
-      "modes": ["tram", "bus"],
+      "modes": [
+        "tram",
+        "bus"
+      ],
       "dataset": "donnees-statiques-et-dynamiques-du-reseau-de-transport-lignes-dazur",
       "gtfs": "https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip",
       "realtime": {
@@ -17,45 +20,58 @@
     {
       "id": "zou-trains",
       "name": "ZOU! trains (TER Sud)",
-      "modes": ["rail"],
+      "modes": [
+        "rail"
+      ],
       "dataset": "trains-zou-en-provence-alpes-cote-dazur",
       "gtfs": "https://proxy-data.zou.maregionsud.fr/GTFS/GTFS_SIBR_zou_ferre_datasud.zip",
       "realtime": {
         "trip_updates": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_express.pb",
         "service_alerts": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_SA_ZOU_express.pb"
       },
-      "notes": "Stations keep SNCF names: the station next to Nice airport is 'Nice Saint-Augustin'. Lines are named C1..C13."
+      "notes": "Stations keep SNCF names: the station next to Nice airport is 'Nice Saint-Augustin'. Lines are named C1..C13. ZOU! alerts point at route ids that exist in no static file; match them by train number in the text or by station name. SNCF national feeds (also_live) carry the same trains, matched by train number.",
+      "also_live": [
+        "sncf"
+      ]
     },
     {
       "id": "sncf",
       "name": "SNCF (TGV, Intercités, TER, national)",
-      "modes": ["rail"],
+      "modes": [
+        "rail"
+      ],
       "dataset": "horaires-sncf",
       "gtfs": "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip",
       "realtime": {
         "trip_updates": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
         "service_alerts": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts"
       },
-      "notes": "Large national feed. Trip updates only cover the next 60 minutes. Delays and alerts are separate feeds; join them by train number. Licence ODbL."
+      "notes": "Large national feed. Trip updates only cover the next 60 minutes. Delays and alerts are separate feeds; join them by train number. Licence ODbL. Alert trip ids look like 'OCESN878981F' (train number inside); texts come in up to 8 languages."
     },
     {
       "id": "zou-express",
       "name": "ZOU! Express (interurban coaches)",
-      "modes": ["bus"],
+      "modes": [
+        "bus"
+      ],
       "dataset": "lignes-des-reseaux-transport-zou-provence-alpes-cote-d-azur-express-3-3",
       "notes": "GTFS + GTFS-RT trip updates and service alerts; URLs via data.gouv.fr resource links."
     },
     {
       "id": "zou-proximite",
       "name": "ZOU! Proximité (local interurban buses)",
-      "modes": ["bus"],
+      "modes": [
+        "bus"
+      ],
       "dataset": "lignes-des-reseaux-transport-zou-provence-alpes-cote-d-azur-proximite-3-3",
       "notes": "GTFS + GTFS-RT trip updates and service alerts."
     },
     {
       "id": "envibus",
       "name": "Envibus (CA Sophia Antipolis)",
-      "modes": ["bus"],
+      "modes": [
+        "bus"
+      ],
       "dataset": "arrets-horaires-et-parcours-theoriques-des-bus-du-reseau-des-transports-publics-envibus",
       "transport_resource_id": 79342,
       "gtfs": "https://open-share.agglo-casa.fr/s/34FS2SWg36NEZk4/download",
@@ -65,7 +81,9 @@
     {
       "id": "palmbus",
       "name": "Palm Bus (Cannes, Pays de Lérins)",
-      "modes": ["bus"],
+      "modes": [
+        "bus"
+      ],
       "dataset": "horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins",
       "realtime": {
         "trip_updates": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-trip-update",
@@ -76,7 +94,9 @@
     {
       "id": "cam-monaco",
       "name": "Compagnie des Autobus de Monaco",
-      "modes": ["bus"],
+      "modes": [
+        "bus"
+      ],
       "dataset": "gtfs-3",
       "realtime": {},
       "notes": "Timetable only."

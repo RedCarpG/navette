@@ -7,4 +7,5 @@ export * from "./timetable.js";
 export * from "./networks.js";
 export * from "./gtfs/rt.js";
 export * from "./gtfs/static.js";
+export * from "./alerts.js";
 export * from "./engine.js";
