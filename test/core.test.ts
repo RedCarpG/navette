@@ -24,7 +24,7 @@ const field = (no: number, val: number | string | number[]): number[] => {
 const T0 = localMidnight("2026-03-04"); // a Wednesday
 const at = (hhmm: string) => T0 + parseClock(hhmm);
 const dep = (line: string, d: string, a: string, extra: Partial<Departure> = {}): Departure => ({
-  network: "n", line, routeId: line, headsign: "", tripId: `${line}-${d}`, fromStop: "A", toStop: "B",
+  network: "n", line, routeId: line, mode: "bus", headsign: "", tripId: `${line}-${d}`, fromStop: "A", toStop: "B",
   dep: at(d), arr: at(a), live: false, ...extra,
 });
 
@@ -41,6 +41,13 @@ describe("time", () => {
     expect(localMidnight("2026-01-15")).toBe(Date.UTC(2026, 0, 14, 23) / 1000);
     expect(localMidnight("2026-07-15")).toBe(Date.UTC(2026, 6, 14, 22) / 1000);
     expect(parseClock("25:10:00")).toBe(25 * 3600 + 600);
+  });
+});
+
+describe("modes", () => {
+  it("maps basic and extended GTFS route types", async () => {
+    const { modeOf } = await import("../src/types.js");
+    expect([0, 1, 2, 3, 4, 6, 109, 202, 700, 900, "x"].map(modeOf)).toEqual(["tram", "metro", "rail", "bus", "ferry", "cable", "rail", "coach", "bus", "tram", "other"]);
   });
 });
 

@@ -7,11 +7,30 @@ export interface Stop {
   parent?: string;
 }
 
+/** Kind of vehicle, from GTFS route_type. */
+export type Mode = "tram" | "metro" | "rail" | "bus" | "coach" | "ferry" | "cable" | "other";
+
+/** GTFS route_type (basic and extended) -> Mode. */
+export function modeOf(routeType: number | string | undefined): Mode {
+  const t = Number(routeType);
+  if (!Number.isFinite(t)) return "other";
+  if (t === 0 || t === 5 || (t >= 900 && t < 1000)) return "tram";
+  if (t === 1 || t === 12 || (t >= 400 && t < 500)) return "metro";
+  if (t === 2 || (t >= 100 && t < 200)) return "rail";
+  if (t === 3 || t === 11 || (t >= 700 && t < 800) || t === 800) return "bus";
+  if (t >= 200 && t < 300) return "coach";
+  if (t === 4 || (t >= 1000 && t < 1300)) return "ferry";
+  if (t === 6 || t === 7 || (t >= 1300 && t < 1500)) return "cable";
+  return "other";
+}
+
 /** One planned or live vehicle passage between two stops of a leg. Times are epoch seconds. */
 export interface Departure {
   network: string;
   line: string;
   routeId: string;
+  /** Kind of vehicle (tram, rail, bus…); a rail line's replacement coaches come out as bus. */
+  mode: Mode;
   headsign: string;
   tripId: string;
   fromStop: string;

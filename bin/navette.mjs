@@ -20,6 +20,7 @@ const [cmd = "help", ...rest] = args;
 
 const WD = { mon: "周一", tue: "周二", wed: "周三", thu: "周四", fri: "周五", sat: "周六", sun: "周日" };
 const mins = (s) => Math.round(s / 60);
+const MODE = { tram: "电车", metro: "地铁", rail: "火车", bus: "公交", coach: "大巴", ferry: "船", cable: "缆车", other: "" };
 
 function fmtRide(rp, s, tz) {
   const d = s.departure;
@@ -32,7 +33,7 @@ function fmtRide(rp, s, tz) {
   } else if (rp.timetableOnly.includes(d.network)) live = "  （按时刻表）";
   else live = "  （还没有实时数据）";
   const sched = (d.depLive && Math.abs(d.depLive - d.dep) >= 60) ? `（原定 ${clock(d.dep, tz)}）` : "";
-  return `${d.line}${d.headsign ? ` 往 ${d.headsign}` : ""}  ${clock(s.start, tz)}${sched} ${from} → ${clock(s.end, tz)} ${to}${live}`;
+  return `${MODE[d.mode] ? `[${MODE[d.mode]}] ` : ""}${d.line}${d.headsign ? ` 往 ${d.headsign}` : ""}  ${clock(s.start, tz)}${sched} ${from} → ${clock(s.end, tz)} ${to}${live}`;
 }
 
 const legName = (rp, i) => {

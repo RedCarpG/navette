@@ -71,7 +71,7 @@ export async function loadIndexes(reg: Registry, routes: Route[], opt: EngineOpt
         ids.forEach((id) => watched.add(id));
       }
     }
-    const key = createHash("sha1").update(zip.length + ":" + source + ":" + [...watched].sort().join(",")).digest("hex").slice(0, 12);
+    const key = createHash("sha1").update("v2:" + zip.length + ":" + source + ":" + [...watched].sort().join(",")).digest("hex").slice(0, 12);
     const file = join(dir, `${netId}.index.${key}.json`);
     let index: NetworkIndex;
     try {

@@ -22,7 +22,7 @@ export interface NetworkIndex {
   source: string;
   feedEnd?: string;
   stops: Stop[];
-  routes: Record<string, { short: string; long: string }>;
+  routes: Record<string, { short: string; long: string; type?: string }>;
   /** trip_id -> [route_id, service_id, headsign, short_name] */
   trips: Record<string, [string, string, string, string]>;
   services: Record<string, ServiceCal>;
@@ -118,7 +118,7 @@ export function buildIndex(network: string, zip: Uint8Array, watched: Set<string
   const text = (name: string) => (files[name] ? strFromU8(files[name]) : "");
   const stops = readStops(zip);
   const routes: NetworkIndex["routes"] = {};
-  for (const r of csvRows(text("routes.txt"))) routes[r.route_id] = { short: r.route_short_name, long: r.route_long_name };
+  for (const r of csvRows(text("routes.txt"))) routes[r.route_id] = { short: r.route_short_name, long: r.route_long_name, type: r.route_type };
 
   // stop_times: filter by raw line before splitting (the file can be huge).
   const stTxt = text("stop_times.txt");

@@ -4,7 +4,7 @@ import type { NetworkIndex, ServiceCal } from "./gtfs/static.js";
 import type { RtFeed, RtTripUpdate } from "./gtfs/rt.js";
 import { resolveStopIds } from "./stops.js";
 import { DEFAULT_TZ, localMidnight } from "./time.js";
-import { rideTarget, type Departure, type RideLeg } from "./types.js";
+import { modeOf, rideTarget, type Departure, type RideLeg } from "./types.js";
 
 
 export function serviceActive(cal: ServiceCal | undefined, date: string): boolean {
@@ -41,7 +41,7 @@ export function legDepartures(index: NetworkIndex, leg: RideLeg, date: string, t
     const line = index.routes[t[0]]?.short || index.routes[t[0]]?.long || t[0];
     if (leg.lines?.length && !leg.lines.includes(line)) continue;
     out.push({
-      network: index.network, line, routeId: t[0], headsign: t[2], tripId: trip, fromStop: id, toStop: a[2], fromSeq: seq,
+      network: index.network, line, routeId: t[0], mode: modeOf(index.routes[t[0]]?.type), headsign: t[2], tripId: trip, fromStop: id, toStop: a[2], fromSeq: seq,
       ...(t[3] ? { trainNumber: t[3] } : {}),
       dep: base + dep, arr: base + a[1], live: false,
     });
