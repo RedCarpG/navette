@@ -72,4 +72,6 @@ git config core.hooksPath .githooks
 
 ## 数据和许可
 
+代码是 [MIT 许可](LICENSE)。
+
 各个网络的数据许可不同（Licence Ouverte 2.0、ODbL），用的时候注明来源：transport.data.gouv.fr 上对应的数据集。
