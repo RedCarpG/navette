@@ -11,9 +11,9 @@ import { cancelledTrains, daysIn, matchAlert, onDate, stationKeys, toDisruption,
 import { findNetwork, type Registry } from "./networks.js";
 import { planRoute, type Plan, type PlanOption } from "./plan.js";
 import { applyRealtime, legDepartures } from "./timetable.js";
-import { resolveStopIds } from "./stops.js";
+import { resolveStopIds, searchStops } from "./stops.js";
 import { DEFAULT_TZ, localDate, localMidnight, parseClock, weekday } from "./time.js";
-import { isWalk, legOptions, rideTarget, type Config, type Departure, type Disruption, type RideLeg, type Route } from "./types.js";
+import { isWalk, legOptions, rideTarget, type Config, type Departure, type Disruption, type RideLeg, type Route, type Stop } from "./types.js";
 
 export const HOME = process.env.NAVETTE_HOME ?? join(homedir(), ".navette");
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,7 +34,13 @@ export interface EngineOptions {
   cacheDir?: string;
   refresh?: boolean;
   log?: (msg: string) => void;
+  /** The network registry; default: networks/<cfg.region>.json next to the package (not available when bundled). */
+  registry?: Registry;
 }
+
+// Indexes kept in memory between calls (an embedding app plans every few minutes).
+const memo = new Map<string, { at: number; index: NetworkIndex }>();
+const MEMO_MS = 6 * 3600 * 1000;
 
 /** Ride legs of all routes, grouped by network. */
 function ridesByNetwork(routes: Route[]): Map<string, RideLeg[]> {
@@ -52,6 +58,9 @@ export async function loadIndexes(reg: Registry, routes: Route[], opt: EngineOpt
   const out = new Map<string, NetworkIndex>();
   for (const [netId, legs] of ridesByNetwork(routes)) {
     const net = findNetwork(reg, netId);
+    const memoKey = `${dir}|${netId}|${JSON.stringify(legs.map((l) => [l.from, rideTarget(l)]))}`;
+    const hit = memo.get(memoKey);
+    if (hit && !opt.refresh && Date.now() - hit.at < MEMO_MS) { out.set(netId, hit.index); continue; }
     const { zip, source } = await getGtfsZip(net, { dir, refresh: opt.refresh, log: opt.log });
     const stops = readStops(zip);
     const watched = new Set<string>();
@@ -72,6 +81,7 @@ export async function loadIndexes(reg: Registry, routes: Route[], opt: EngineOpt
       index = buildIndex(netId, zip, watched, source);
       await writeFile(file, JSON.stringify(index));
     }
+    memo.set(memoKey, { at: Date.now(), index });
     out.set(netId, index);
   }
   return out;
@@ -132,7 +142,7 @@ export interface RoutePlan {
 /** Plan a route for a date. Live data is used when the date is today; alerts are read for today and tomorrow. */
 export async function planFor(route: Route, date: string, cfg: Config, opt: EngineOptions & { live?: boolean } = {}): Promise<RoutePlan> {
   const tz = cfg.timezone ?? DEFAULT_TZ;
-  const reg = await loadRegistry(cfg.region);
+  const reg = opt.registry ?? (await loadRegistry(cfg.region));
   const indexes = await loadIndexes(reg, cfg.routes, opt);
   const today = localDate(Date.now(), tz);
   const useLive = opt.live !== false && date === today;
@@ -241,4 +251,11 @@ export async function planFor(route: Route, date: string, cfg: Config, opt: Engi
     feedWarnings, live: useLive,
     stopName: (network, id) => names.get(network)?.get(id) ?? id,
   };
+}
+
+/** Search stops by name in one network (downloads its timetable if needed). */
+export async function findStops(reg: Registry, network: string, query: string, opt: EngineOptions = {}): Promise<Stop[]> {
+  const { zip } = await getGtfsZip(findNetwork(reg, network), { dir: opt.cacheDir ?? join(HOME, "cache"), refresh: opt.refresh, log: opt.log });
+  const seen = new Set<string>();
+  return searchStops(readStops(zip), query).filter((s) => !seen.has(s.name) && seen.add(s.name));
 }
